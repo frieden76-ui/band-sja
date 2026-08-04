@@ -158,14 +158,26 @@ button{ font-family:inherit; cursor:pointer; }
 .tube-progress{ width:100%; height:4px; background:rgba(34,51,59,0.08); border-radius:4px; overflow:hidden; }
 .tube-progress-fill{ height:100%; width:0%; background:var(--teal); transition: width .05s linear; }
 
-/* 코드 구성음 행 / 카혼 베이스·슬랩 칩 */
+/* 코드 구성음 행 / 카혼 칩 */
 .bw-row{ display:flex; gap:5px; flex-wrap:wrap; justify-content:center; }
 .bw-chip{ width:26px; height:26px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:700; color:#fff; font-family:'JetBrains Mono',monospace; }
 .bw-chip.accidental{ background:repeating-linear-gradient(45deg,#B0BEC5,#B0BEC5 4px,#CFD8DC 4px,#CFD8DC 8px); color:#37474F; }
+.kalimba-chip{ width:26px; height:26px; border-radius:50% 50% 50% 4px; display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:700; color:#fff; font-family:'JetBrains Mono',monospace; background:var(--wood-dark); }
 .cajon-chip{ min-width:30px; padding:6px 3px; border-radius:10px; text-align:center; font-family:'Do Hyeon',sans-serif; font-size:13px; color:#fff; }
 .cajon-chip.bass{ background:var(--wood-dark); }
 .cajon-chip.treble{ background:var(--teal); }
 .cajon-chip.tap{ background:var(--purple); }
+.cajon-chip.rest{ background:transparent; border:1.5px dashed var(--line); color:#b8c0c4; }
+
+/* 전체 한눈에 보기 */
+.overview-scroll{ overflow-x:auto; margin-top:14px; -webkit-overflow-scrolling:touch; }
+.overview-table{ border-collapse:collapse; width:100%; font-size:12.5px; }
+.overview-table th, .overview-table td{ padding:8px 10px; text-align:center; border-bottom:1px solid var(--line); white-space:nowrap; }
+.overview-table thead th{ font-family:'JetBrains Mono',monospace; font-weight:700; color:var(--ink); background:var(--paper-2); position:sticky; top:0; }
+.overview-table .ov-inst-head{ text-align:left; font-family:'Do Hyeon',sans-serif; font-size:13px; color:var(--teal-dark); position:sticky; left:0; background:var(--paper); z-index:1; }
+.overview-table thead .ov-inst-head{ background:var(--paper-2); z-index:2; }
+.overview-table .ov-chord{ font-family:'JetBrains Mono',monospace; font-weight:700; }
+.overview-table tbody tr:hover{ background:rgba(28,110,99,0.06); }
 
 /* recorder */
 .solfege-big{ font-family:'Do Hyeon',sans-serif; font-size:26px; color:var(--wood-dark); }
@@ -272,10 +284,10 @@ button{ font-family:inherit; cursor:pointer; }
       <div class="strum-visual" id="strumVisual"></div>
       <div class="hint" id="strumDesc"></div>
     </div>
-    <div class="strum-box" id="keyboardModeBox" style="display:none;">
-      <div class="strum-title">🎹 코드 반주 / 선율 보기</div>
-      <div class="strum-tabs" id="keyboardModeTabs"></div>
-      <div class="hint" id="keyboardModeDesc">코드에 맞는 반주 음을 눌러요.</div>
+    <div class="strum-box" id="kalimbaModeBox" style="display:none;">
+      <div class="strum-title">✨ 근음 / 코드 구성음 보기</div>
+      <div class="strum-tabs" id="kalimbaModeTabs"></div>
+      <div class="hint" id="kalimbaModeDesc">코드의 뿌리음을 짚어요.</div>
     </div>
     <div class="strum-box" id="recorderModeBox" style="display:none;">
       <div class="strum-title">🎼 선율 / 근음 보기</div>
@@ -288,7 +300,12 @@ button{ font-family:inherit; cursor:pointer; }
   <div class="card">
     <div class="step-label"><span class="num">3</span> 코드 확인하기</div>
     <div id="songTitleArea" class="song-title"></div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="viewInstBtn" type="button">🎯 악기별 자세히 보기</button>
+      <button class="mode-btn" id="viewOverviewBtn" type="button">🗺️ 전체 한눈에 보기</button>
+    </div>
     <div class="chord-board" id="chordBoard"></div>
+    <div class="overview-scroll" id="overviewWrap" style="display:none;"></div>
   </div>
 
   <!-- 4. 템포 맞추기 -->
@@ -367,37 +384,326 @@ function parseChord(symbol){
 
 /* 우쿨렐레 코드 다이어그램 (G,C,E,A 프렛), 실측 검증된 세트만 포함 */
 const UKE_CHORDS = {
-  'C':[0,0,0,3], 'C7':[0,0,0,1], 'Cm':[0,3,3,3],
-  'D':[2,2,2,0], 'D7':[2,2,2,3], 'Dm':[2,2,1,0],
-  'E':[4,4,4,2], 'E7':[1,2,0,2], 'Em':[0,4,3,2],
-  'F':[2,0,1,0], 'F7':[2,3,1,3], 'Fm':[1,0,1,3],
-  'F#':[3,1,2,1], 'F#m':[2,1,2,0], 'Gb':[3,1,2,1], 'Gbm':[2,1,2,0],
-  'G':[0,2,3,2], 'G7':[0,2,1,2], 'Gm':[0,2,3,1],
-  'A':[2,1,0,0], 'A7':[0,1,0,0], 'Am':[2,0,0,0], 'Am7':[0,0,0,0],
-  'B':[4,3,2,2], 'B7':[2,3,2,2], 'Bm':[4,2,2,2],
-  'Bb':[3,2,1,1], 'Bbm':[3,1,1,1], 'A#':[3,2,1,1], 'A#m':[3,1,1,1]
+  'C':[0,0,0,3],
+  'Cm':[0,3,3,3],
+  'C7':[0,0,0,1],
+  'Cmaj7':[0,0,0,2],
+  'Cm7':[3,3,3,3],
+  'Cdim':[5,3,2,3],
+  'Caug':[1,0,0,3],
+  'Csus4':[0,0,1,3],
+  'Csus2':[0,2,3,3],
+  'C#':[1,1,1,4],
+  'C#m':[1,1,0,4],
+  'C#7':[1,1,1,2],
+  'C#maj7':[1,1,1,3],
+  'C#m7':[1,1,0,2],
+  'C#dim':[0,1,0,4],
+  'C#aug':[2,1,1,0],
+  'C#sus4':[1,1,2,4],
+  'C#sus2':[1,3,4,4],
+  'D':[2,2,2,0],
+  'Dm':[2,2,1,0],
+  'D7':[2,2,2,3],
+  'Dmaj7':[2,2,2,4],
+  'Dm7':[2,2,1,3],
+  'Ddim':[1,2,1,5],
+  'Daug':[3,2,2,1],
+  'Dsus4':[0,2,3,0],
+  'Dsus2':[2,2,0,0],
+  'D#':[0,3,3,1],
+  'D#m':[3,3,2,1],
+  'D#7':[3,3,3,4],
+  'D#maj7':[3,3,3,5],
+  'D#m7':[3,3,2,4],
+  'D#dim':[2,3,2,0],
+  'D#aug':[0,3,3,2],
+  'D#sus4':[1,3,4,1],
+  'D#sus2':[3,3,1,1],
+  'E':[4,4,4,2],
+  'Em':[0,4,3,2],
+  'E7':[1,2,0,2],
+  'Emaj7':[1,3,0,2],
+  'Em7':[0,2,0,2],
+  'Edim':[0,4,0,1],
+  'Eaug':[1,0,0,3],
+  'Esus4':[4,4,0,0],
+  'Esus2':[4,4,2,2],
+  'F':[2,0,1,0],
+  'Fm':[1,0,1,3],
+  'F7':[2,3,1,3],
+  'Fmaj7':[2,4,1,3],
+  'Fm7':[1,3,1,3],
+  'Fdim':[1,5,1,2],
+  'Faug':[2,1,1,0],
+  'Fsus4':[3,0,1,1],
+  'Fsus2':[0,0,1,3],
+  'F#':[3,1,2,1],
+  'F#m':[2,1,2,0],
+  'F#7':[3,4,2,4],
+  'F#maj7':[3,5,2,4],
+  'F#m7':[2,4,2,4],
+  'F#dim':[2,0,2,0],
+  'F#aug':[3,2,2,1],
+  'F#sus4':[4,1,2,2],
+  'F#sus2':[1,1,2,4],
+  'G':[0,2,3,2],
+  'Gm':[0,2,3,1],
+  'G7':[0,2,1,2],
+  'Gmaj7':[0,2,2,2],
+  'Gm7':[0,2,1,1],
+  'Gdim':[0,1,3,1],
+  'Gaug':[0,3,3,2],
+  'Gsus4':[0,2,3,3],
+  'Gsus2':[0,2,3,0],
+  'G#':[1,3,4,3],
+  'G#m':[1,3,4,2],
+  'G#7':[1,3,2,3],
+  'G#maj7':[1,3,3,3],
+  'G#m7':[1,3,2,2],
+  'G#dim':[1,2,4,2],
+  'G#aug':[1,0,0,3],
+  'G#sus4':[1,3,4,4],
+  'G#sus2':[1,3,4,1],
+  'A':[2,1,0,0],
+  'Am':[2,0,0,0],
+  'A7':[0,1,0,0],
+  'Amaj7':[1,1,0,0],
+  'Am7':[0,0,0,0],
+  'Adim':[5,3,5,0],
+  'Aaug':[2,1,1,0],
+  'Asus4':[2,2,0,0],
+  'Asus2':[4,4,0,0],
+  'A#':[3,2,1,1],
+  'A#m':[3,1,1,1],
+  'A#7':[1,2,1,1],
+  'A#maj7':[2,2,1,1],
+  'A#m7':[1,1,1,1],
+  'A#dim':[3,1,0,1],
+  'A#aug':[3,2,2,1],
+  'A#sus4':[3,3,1,1],
+  'A#sus2':[3,0,1,1],
+  'B':[4,3,2,2],
+  'Bm':[4,2,2,2],
+  'B7':[2,3,2,2],
+  'Bmaj7':[3,3,2,2],
+  'Bm7':[2,2,2,2],
+  'Bdim':[4,2,1,2],
+  'Baug':[0,3,3,2],
+  'Bsus4':[4,4,2,2],
+  'Bsus2':[4,1,2,2],
+  'Db':[1,1,1,4],
+  'Dbm':[1,1,0,4],
+  'Db7':[1,1,1,2],
+  'Dbmaj7':[1,1,1,3],
+  'Dbm7':[1,1,0,2],
+  'Dbdim':[0,1,0,4],
+  'Dbaug':[2,1,1,0],
+  'Dbsus4':[1,1,2,4],
+  'Dbsus2':[1,3,4,4],
+  'Eb':[0,3,3,1],
+  'Ebm':[3,3,2,1],
+  'Eb7':[3,3,3,4],
+  'Ebmaj7':[3,3,3,5],
+  'Ebm7':[3,3,2,4],
+  'Ebdim':[2,3,2,0],
+  'Ebaug':[0,3,3,2],
+  'Ebsus4':[1,3,4,1],
+  'Ebsus2':[3,3,1,1],
+  'Gb':[3,1,2,1],
+  'Gbm':[2,1,2,0],
+  'Gb7':[3,4,2,4],
+  'Gbmaj7':[3,5,2,4],
+  'Gbm7':[2,4,2,4],
+  'Gbdim':[2,0,2,0],
+  'Gbaug':[3,2,2,1],
+  'Gbsus4':[4,1,2,2],
+  'Gbsus2':[1,1,2,4],
+  'Ab':[1,3,4,3],
+  'Abm':[1,3,4,2],
+  'Ab7':[1,3,2,3],
+  'Abmaj7':[1,3,3,3],
+  'Abm7':[1,3,2,2],
+  'Abdim':[1,2,4,2],
+  'Abaug':[1,0,0,3],
+  'Absus4':[1,3,4,4],
+  'Absus2':[1,3,4,1],
+  'Bb':[3,2,1,1],
+  'Bbm':[3,1,1,1],
+  'Bb7':[1,2,1,1],
+  'Bbmaj7':[2,2,1,1],
+  'Bbm7':[1,1,1,1],
+  'Bbdim':[3,1,0,1],
+  'Bbaug':[3,2,2,1],
+  'Bbsus4':[3,3,1,1],
+  'Bbsus2':[3,0,1,1]
 };
 
 /* 기타 코드 다이어그램 (E,A,D,G,B,e 프렛, 'x'=연주하지 않는 줄), 표준 오픈/바레 코드 */
 const GUITAR_CHORDS = {
-  'C':['x',3,2,0,1,0], 'C7':['x',3,2,3,1,0], 'Cmaj7':['x',3,2,0,0,0],
-  'D':['x','x',0,2,3,2], 'D7':['x','x',0,2,1,2], 'Dm':['x','x',0,2,3,1], 'Dm7':['x','x',0,2,1,1],
-  'E':[0,2,2,1,0,0], 'E7':[0,2,0,1,0,0], 'Em':[0,2,2,0,0,0], 'Em7':[0,2,0,0,0,0],
-  'F':[1,3,3,2,1,1], 'Fmaj7':['x','x',3,2,1,0],
-  'G':[3,2,0,0,0,3], 'G7':[3,2,0,0,0,1],
-  'A':['x',0,2,2,2,0], 'A7':['x',0,2,0,2,0], 'Am':['x',0,2,2,1,0], 'Am7':['x',0,2,0,1,0],
-  'B7':['x',2,1,2,0,2], 'Bm':['x',2,4,4,3,2],
-  'F#m':[2,4,4,2,2,2], 'Bb':['x',1,3,3,3,1], 'A#':['x',1,3,3,3,1]
+  'C':['x',3,2,0,1,0],
+  'Cm':['x',3,5,5,4,3],
+  'C7':['x',3,2,3,1,0],
+  'Cmaj7':['x',3,2,0,0,0],
+  'Cm7':['x',3,5,3,4,3],
+  'Cdim':[2,'x',1,'x',1,2],
+  'Caug':[0,'x','x',1,1,0],
+  'Csus4':[1,'x','x',0,1,1],
+  'Csus2':[3,3,0,0,1,3],
+  'C#':['x',4,6,6,6,4],
+  'C#m':['x',4,6,6,5,4],
+  'C#7':['x',4,6,4,6,4],
+  'C#maj7':['x',4,6,5,6,4],
+  'C#m7':['x',4,6,4,5,4],
+  'C#dim':[0,'x',2,0,2,0],
+  'C#aug':[1,0,'x',2,2,1],
+  'C#sus4':[2,'x','x',1,2,2],
+  'C#sus2':[4,4,1,1,2,4],
+  'D':['x','x',0,2,3,2],
+  'Dm':['x','x',0,2,3,1],
+  'D7':['x','x',0,2,1,2],
+  'Dmaj7':['x',5,7,6,7,5],
+  'Dm7':['x','x',0,2,1,1],
+  'Ddim':[1,'x',0,1,'x',1],
+  'Daug':[2,1,0,'x','x',2],
+  'Dsus4':[3,0,0,0,3,3],
+  'Dsus2':[0,0,0,'x','x',0],
+  'D#':['x',6,8,8,8,6],
+  'D#m':['x',6,8,8,7,6],
+  'D#7':['x',6,8,6,8,6],
+  'D#maj7':['x',6,8,7,8,6],
+  'D#m7':['x',6,8,6,7,6],
+  'D#dim':[2,0,1,2,'x',2],
+  'D#aug':['x',2,1,0,0,'x'],
+  'D#sus4':[4,1,1,1,4,4],
+  'D#sus2':[1,1,1,'x','x',1],
+  'E':[0,2,2,1,0,0],
+  'Em':[0,2,2,0,0,0],
+  'E7':[0,2,0,1,0,0],
+  'Emaj7':[0,2,1,1,0,0],
+  'Em7':[0,2,0,0,0,0],
+  'Edim':[0,1,'x',0,'x',0],
+  'Eaug':[0,'x','x',1,1,0],
+  'Esus4':[0,0,'x','x',0,0],
+  'Esus2':[0,2,2,'x',0,2],
+  'F':[1,3,3,2,1,1],
+  'Fm':[1,3,3,1,1,1],
+  'F7':[1,3,1,2,1,1],
+  'Fmaj7':['x','x',3,2,1,0],
+  'Fm7':[1,3,1,1,1,1],
+  'Fdim':[1,'x','x',1,0,1],
+  'Faug':[1,0,'x',2,2,1],
+  'Fsus4':[1,1,'x','x',1,1],
+  'Fsus2':[1,'x','x',0,1,1],
+  'F#':[2,4,4,3,2,2],
+  'F#m':[2,4,4,2,2,2],
+  'F#7':[2,4,2,3,2,2],
+  'F#maj7':[2,4,3,3,2,2],
+  'F#m7':[2,4,2,2,2,2],
+  'F#dim':[2,0,'x',2,1,2],
+  'F#aug':[2,1,0,'x','x',2],
+  'F#sus4':[2,2,'x','x',2,2],
+  'F#sus2':[2,'x','x',1,2,2],
+  'G':[3,2,0,0,0,3],
+  'Gm':[3,5,5,3,3,3],
+  'G7':[3,2,0,0,0,1],
+  'Gmaj7':[3,5,4,4,3,3],
+  'Gm7':[3,5,3,3,3,3],
+  'Gdim':[3,1,'x',0,2,3],
+  'Gaug':['x',2,1,0,0,'x'],
+  'Gsus4':[3,3,0,0,1,3],
+  'Gsus2':[3,0,0,0,3,3],
+  'G#':[4,6,6,5,4,4],
+  'G#m':[4,6,6,4,4,4],
+  'G#7':[4,6,4,5,4,4],
+  'G#maj7':[4,6,5,5,4,4],
+  'G#m7':[4,6,4,4,4,4],
+  'G#dim':['x',2,0,1,0,'x'],
+  'G#aug':[0,'x','x',1,1,0],
+  'G#sus4':[4,4,1,1,2,4],
+  'G#sus2':[4,1,1,1,4,4],
+  'A':['x',0,2,2,2,0],
+  'Am':['x',0,2,2,1,0],
+  'A7':['x',0,2,0,2,0],
+  'Amaj7':['x',0,2,1,2,0],
+  'Am7':['x',0,2,0,1,0],
+  'Adim':['x',0,1,2,1,'x'],
+  'Aaug':[1,0,'x',2,2,1],
+  'Asus4':[0,0,0,'x','x',0],
+  'Asus2':[0,0,'x','x',0,0],
+  'A#':['x',1,3,3,3,1],
+  'A#m':['x',1,3,3,2,1],
+  'A#7':['x',1,3,1,3,1],
+  'A#maj7':['x',1,3,2,3,1],
+  'A#m7':['x',1,3,1,2,1],
+  'A#dim':[0,1,2,'x',2,0],
+  'A#aug':[2,1,0,'x','x',2],
+  'A#sus4':[1,1,1,'x','x',1],
+  'A#sus2':[1,1,'x','x',1,1],
+  'B':['x',2,4,4,4,2],
+  'Bm':['x',2,4,4,3,2],
+  'B7':['x',2,1,2,0,2],
+  'Bmaj7':['x',2,4,3,4,2],
+  'Bm7':['x',2,4,2,3,2],
+  'Bdim':[1,'x',0,'x',0,1],
+  'Baug':['x',2,1,0,0,'x'],
+  'Bsus4':[0,2,2,'x',0,2],
+  'Bsus2':[2,2,'x','x',2,2],
+  'Db':['x',4,6,6,6,4],
+  'Dbm':['x',4,6,6,5,4],
+  'Db7':['x',4,6,4,6,4],
+  'Dbmaj7':['x',4,6,5,6,4],
+  'Dbm7':['x',4,6,4,5,4],
+  'Dbdim':[0,'x',2,0,2,0],
+  'Dbaug':[1,0,'x',2,2,1],
+  'Dbsus4':[2,'x','x',1,2,2],
+  'Dbsus2':[4,4,1,1,2,4],
+  'Eb':['x',6,8,8,8,6],
+  'Ebm':['x',6,8,8,7,6],
+  'Eb7':['x',6,8,6,8,6],
+  'Ebmaj7':['x',6,8,7,8,6],
+  'Ebm7':['x',6,8,6,7,6],
+  'Ebdim':[2,0,1,2,'x',2],
+  'Ebaug':['x',2,1,0,0,'x'],
+  'Ebsus4':[4,1,1,1,4,4],
+  'Ebsus2':[1,1,1,'x','x',1],
+  'Gb':[2,4,4,3,2,2],
+  'Gbm':[2,4,4,2,2,2],
+  'Gb7':[2,4,2,3,2,2],
+  'Gbmaj7':[2,4,3,3,2,2],
+  'Gbm7':[2,4,2,2,2,2],
+  'Gbdim':[2,0,'x',2,1,2],
+  'Gbaug':[2,1,0,'x','x',2],
+  'Gbsus4':[2,2,'x','x',2,2],
+  'Gbsus2':[2,'x','x',1,2,2],
+  'Ab':[4,6,6,5,4,4],
+  'Abm':[4,6,6,4,4,4],
+  'Ab7':[4,6,4,5,4,4],
+  'Abmaj7':[4,6,5,5,4,4],
+  'Abm7':[4,6,4,4,4,4],
+  'Abdim':['x',2,0,1,0,'x'],
+  'Abaug':[0,'x','x',1,1,0],
+  'Absus4':[4,4,1,1,2,4],
+  'Absus2':[4,1,1,1,4,4],
+  'Bb':['x',1,3,3,3,1],
+  'Bbm':['x',1,3,3,2,1],
+  'Bb7':['x',1,3,1,3,1],
+  'Bbmaj7':['x',1,3,2,3,1],
+  'Bbm7':['x',1,3,1,2,1],
+  'Bbdim':[0,1,2,'x',2,0],
+  'Bbaug':[2,1,0,'x','x',2],
+  'Bbsus4':[1,1,1,'x','x',1],
+  'Bbsus2':[1,1,'x','x',1,1]
 };
 
+const QUALITY_SUFFIX = { major:'', minor:'m', dom7:'7', maj7:'maj7', min7:'m7', dim:'dim', aug:'aug', sus4:'sus4', sus2:'sus2' };
 function chordKeyFor(dict, chordSymbol, parsed){
   if(dict[chordSymbol]) return chordSymbol;
   if(!parsed) return null;
-  const q = parsed.quality;
-  const suffix = q==='minor'?'m': q==='min7'?'m7': q==='dom7'?'7': q==='maj7'?'maj7':'';
-  const candidates = [parsed.label+suffix, parsed.label+(q==='minor'?'m':'')];
-  for(const c of candidates){ if(dict[c]) return c; }
-  return null;
+  const suffix = QUALITY_SUFFIX[parsed.quality];
+  if(suffix === undefined) return null;
+  const key = parsed.label + suffix;
+  return dict[key] ? key : null;
 }
 function ukeKeyFor(chordSymbol, parsed){ return chordKeyFor(UKE_CHORDS, chordSymbol, parsed); }
 function guitarKeyFor(chordSymbol, parsed){ return chordKeyFor(GUITAR_CHORDS, chordSymbol, parsed); }
@@ -408,20 +714,30 @@ function chordDiagramSVG(frets){
   const left = 6, right = 54;
   const xs = Array.from({length:n}, (_,i)=> n===1 ? (left+right)/2 : left + (right-left)*i/(n-1));
   const nutY = 10, fretGap = 15, rows = 4;
+  const numericFrets = frets.filter(f=> typeof f==='number' && f>0);
+  const hasOpen = frets.some(f=>f===0);
+  const maxF = numericFrets.length ? Math.max(...numericFrets) : 0;
+  const minF = numericFrets.length ? Math.min(...numericFrets) : 0;
+  const windowStart = (maxF > rows && !hasOpen) ? (minF - 1) : 0;
   let svg = `<svg viewBox="0 0 60 76" width="58" height="72" aria-hidden="true">`;
   svg += `<rect x="2" y="${nutY}" width="56" height="${rows*fretGap}" fill="none" stroke="#22333B" stroke-opacity="0.25"/>`;
-  svg += `<rect x="2" y="${nutY-2}" width="56" height="3" fill="#22333B"/>`;
+  if(windowStart===0){
+    svg += `<rect x="2" y="${nutY-2}" width="56" height="3" fill="#22333B"/>`;
+  } else {
+    svg += `<text x="0" y="${nutY+11}" font-size="7.5" fill="#22333B" font-family="JetBrains Mono, monospace" font-weight="700">${windowStart+1}fr</text>`;
+  }
   xs.forEach(x=>{ svg += `<line x1="${x}" y1="${nutY}" x2="${x}" y2="${nutY+rows*fretGap}" stroke="#22333B" stroke-opacity="0.35" stroke-width="1.1"/>`; });
   for(let r=1;r<rows;r++){ const y=nutY+r*fretGap; svg += `<line x1="2" y1="${y}" x2="58" y2="${y}" stroke="#22333B" stroke-opacity="0.18"/>`; }
   frets.forEach((f,i)=>{
     const x = xs[i];
     if(f==='x'){ svg += `<text x="${x}" y="${nutY-2}" font-size="7.5" text-anchor="middle" fill="#B3261E" font-family="JetBrains Mono, monospace" font-weight="700">✕</text>`; }
     else if(f===0){ svg += `<circle cx="${x}" cy="${nutY-6}" r="3" fill="none" stroke="#1C6E63" stroke-width="1.5"/>`; }
-    else { const y = nutY + (f-0.5)*fretGap; svg += `<circle cx="${x}" cy="${y}" r="4.1" fill="#1C6E63"/>`; }
+    else { const df = f - windowStart; const y = nutY + (df-0.5)*fretGap; svg += `<circle cx="${x}" cy="${y}" r="4.1" fill="#1C6E63"/>`; }
   });
   svg += `</svg>`;
   return svg;
 }
+
 function ukeDiagramSVG(key){ const frets = UKE_CHORDS[key]; return frets ? chordDiagramSVG(frets) : null; }
 function guitarDiagramSVG(key){ const frets = GUITAR_CHORDS[key]; return frets ? chordDiagramSVG(frets) : null; }
 
@@ -443,10 +759,7 @@ function miniPianoSVG(pcSet){
   return svg;
 }
 
-/* 붐웨커/톤차임 색 매핑 (자연음 표준, 반음은 별도 표기) */
-const BW_COLOR = { 0:'#E5484D', 2:'#F2994A', 4:'#F2C94C', 5:'#7CB342', 7:'#00897B', 9:'#2F80ED', 11:'#9B51E0' };
-
-/* 카혼 기본 패턴: 쿵치타치 (4박 기준, 3박자면 앞 3개만 순환) */
+/* 카혼 기본 패턴: 쿵치타치 (전개부 기본형) */
 const CAJON_PATTERN = ['쿵','치','타','치'];
 const CAJON_CLASS = { '쿵':'bass', '치':'treble', '타':'tap' };
 
@@ -464,37 +777,38 @@ const state = {
   loading: false,
   errorMsg: '',
   strumPattern: 'alt',
-  keyboardMode: 'chord',
   recorderMode: 'melody',
+  kalimbaMode: 'basic',
+  viewMode: 'instrument',
 };
 
 const INSTRUMENTS = [
-  { id:'ukulele', em:'🪕', label:'우쿨렐레', tip:'코드 이름 아래 다이어그램을 보고 손가락을 짚어보세요. 아래 스트로크 패턴도 참고해요.' },
-  { id:'guitar', em:'🎸', label:'기타', tip:'코드 이름 아래 다이어그램을 보고 손가락을 짚어보세요. F, Bm처럼 ✕ 표시가 있는 코드는 그 줄은 치지 않아요.' },
-  { id:'keyboard', em:'🎹', label:'건반(멜로디언)', tip:'초록색으로 켜진 건반을 함께 눌러요.' },
-  { id:'recorder', em:'🎼', label:'리코더', tip:'정확한 운지는 교실의 운지표를 확인하세요. 아래에서 선율/근음 보기를 골라보세요.' },
-  { id:'boomwhacker', em:'🌈', label:'붐웨커·톤차임', tip:'코드를 이루는 음의 색 튜브를 함께 흔들어요. (제품마다 색이 조금씩 다를 수 있어요)' },
-  { id:'percussion', em:'🥁', label:'카혼', tip:'기본 패턴 "쿵치타치"에 맞춰 연주해보세요 · 쿵(베이스, 가운데) - 치·타(가장자리)' },
+  { id:'guitar', em:'🎸', label:'기타', tip:'코드 이름 아래 다이어그램을 보고 손가락을 짚어보세요. F, Bm처럼 ✕ 표시가 있는 코드는 그 줄은 치지 않아요. 아래 스트로크 난이도도 골라보세요.' },
+  { id:'keyboard', em:'🎹', label:'피아노', tip:'초록 건반은 코드 구성음, 아래 음이름 칩은 선율이에요. 둘을 함께 보면서 왼손은 코드, 오른손은 선율을 연습해보세요.' },
+  { id:'ukulele', em:'🪕', label:'우쿨렐레', tip:'코드 이름 아래 다이어그램을 보고 손가락을 짚어보세요. 아래 스트로크 난이도도 골라보세요.' },
+  { id:'recorder', em:'🎼', label:'소프라노 리코더', tip:'정확한 운지는 교실의 운지표를 확인하세요. 아래에서 난이도(근음/선율)를 골라보세요.' },
+  { id:'kalimba', em:'✨', label:'칼림바', tip:'칼림바 통 위에 적힌 음이름 스티커를 보고 짚어보세요. (음이름 표기는 제품마다 조금씩 다를 수 있어요)' },
+  { id:'percussion', em:'🥁', label:'카혼', tip:'노래 흐름에 맞춰 리듬이 바뀌어요 · 도입은 단순하게 → 중간은 기본 패턴 → 끝나기 직전은 필인 → 마지막은 힘있게 마무리!' },
 ];
 
-/* 스트로크(스트럼) 패턴 예시 — 정답이 하나만 있는 건 아니라서 참고용 예시로 제공 */
+/* 스트로크(스트럼) 패턴 예시 — 정답이 하나만 있는 건 아니라서 참고용 예시로 제공, 난이도는 대략적인 기준 */
 const STRUM_PATTERNS = [
-  { id:'down', label:'기본형 · 다운만', slots:[['D'],['D'],['D'],['D']], desc:'모든 박자를 아래로 내려치기만 해요. 스트로크를 처음 배울 때 추천해요.' },
-  { id:'alt', label:'응용 · 다운업 번갈아', slots:[['D'],['U'],['D'],['U']], desc:'박자마다 다운(↓)과 업(↑)을 번갈아 쳐요. 가장 널리 쓰이는 기본 패턴이에요.' },
-  { id:'syncop', label:'응용 · 엇박 리듬', slots:[['D'],['D','U'],['U'],['D','U']], desc:'일부 박자에서 다운-업을 빠르게 이어 쳐요. 여러 예시 중 하나이니 자유롭게 바꿔도 좋아요.' },
-  { id:'sixteen', label:'16비트 · 세분화', slots:[['D','U','D','U'],['D','U','D','U'],['D','U','D','U'],['D','U','D','U']], desc:'한 박자를 16분음표 4개(다운-업-다운-업)로 잘게 나눠 쳐요. 손목 힘을 빼고 작게, 일정하게 흔드는 연습부터 해보세요.' },
+  { id:'down', label:'초급 · 다운만', slots:[['D'],['D'],['D'],['D']], desc:'모든 박자를 아래로 내려치기만 해요. 스트로크를 처음 배울 때 추천해요.' },
+  { id:'alt', label:'중급 · 다운업 번갈아', slots:[['D'],['U'],['D'],['U']], desc:'박자마다 다운(↓)과 업(↑)을 번갈아 쳐요. 가장 널리 쓰이는 기본 패턴이에요.' },
+  { id:'syncop', label:'고급 · 엇박 리듬', slots:[['D'],['D','U'],['U'],['D','U']], desc:'일부 박자에서 다운-업을 빠르게 이어 쳐요. 여러 예시 중 하나이니 자유롭게 바꿔도 좋아요.' },
+  { id:'sixteen', label:'고급+ · 16비트', slots:[['D','U','D','U'],['D','U','D','U'],['D','U','D','U'],['D','U','D','U']], desc:'한 박자를 16분음표 4개(다운-업-다운-업)로 잘게 나눠 쳐요. 손목 힘을 빼고 작게, 일정하게 흔드는 연습부터 해보세요.' },
 ];
 
-/* 건반(피아노) 코드 반주 / 선율 모드 */
-const KEYBOARD_MODES = [
-  { id:'chord', label:'🎵 코드 반주', desc:'코드에 맞는 반주 음(구성음)을 함께 눌러요.' },
-  { id:'melody', label:'🎶 선율(멜로디)', desc:'악보에서 뽑아낸 대표 멜로디를 순서대로 따라 눌러요. 사진/PDF로 분석했을 때만 표시돼요 — 직접 입력한 코드는 반주 음만 나와요.' },
-];
-
-/* 리코더 선율 / 근음(코드) 모드 */
+/* 리코더 선율 / 근음(코드) 모드 — 난이도 순으로 배치 */
 const RECORDER_MODES = [
-  { id:'melody', label:'🎶 선율(멜로디)', desc:'악보에서 뽑아낸 멜로디를 계이름 순서대로 따라 불어요. 사진/PDF로 분석했을 때만 표시돼요.' },
-  { id:'chord', label:'🎵 근음(코드 뿌리음)', desc:'코드의 뿌리음(근음)만 계이름으로 보여줘요. 선율 정보가 없을 때 참고하기 좋아요.' },
+  { id:'chord', label:'🎵 초급 · 근음', desc:'코드의 뿌리음(근음)만 계이름으로 보여줘요. 처음 리코더를 잡을 때, 또는 선율 정보가 없을 때 참고하기 좋아요.' },
+  { id:'melody', label:'🎶 고급 · 선율(멜로디)', desc:'악보에서 뽑아낸 멜로디를 계이름 순서대로 따라 불어요. 사진/PDF로 분석했을 때만 표시돼요.' },
+];
+
+/* 칼림바 근음 / 코드 구성음(아르페지오) 모드 — 난이도 순으로 배치 */
+const KALIMBA_MODES = [
+  { id:'basic', label:'🎵 초급 · 근음', desc:'코드의 뿌리음(근음) 한 음만 짚어요. 처음 칼림바를 배울 때 추천해요.' },
+  { id:'advanced', label:'✨ 고급 · 코드 구성음(아르페지오)', desc:'코드를 이루는 음을 순서대로 뜯어요(아르페지오). 여러 음을 오가는 연습이에요.' },
 ];
 
 /* ============ 렌더링 ============ */
@@ -506,8 +820,18 @@ function renderInstTabs(){
     </button>`).join('');
   document.getElementById('instTip').textContent = INSTRUMENTS.find(i=>i.id===state.instrument).tip;
   renderStrum();
-  renderKeyboardMode();
   renderRecorderMode();
+  renderKalimbaMode();
+}
+
+function renderKalimbaMode(){
+  const box = document.getElementById('kalimbaModeBox');
+  const isKalimba = state.instrument === 'kalimba';
+  box.style.display = isKalimba ? 'block' : 'none';
+  if(!isKalimba) return;
+  document.getElementById('kalimbaModeTabs').innerHTML = KALIMBA_MODES.map(m=>`
+    <button class="strum-tab ${m.id===state.kalimbaMode?'active':''}" data-kmmode="${m.id}" type="button">${m.label}</button>`).join('');
+  document.getElementById('kalimbaModeDesc').textContent = KALIMBA_MODES.find(m=>m.id===state.kalimbaMode).desc;
 }
 
 function renderRecorderMode(){
@@ -518,16 +842,6 @@ function renderRecorderMode(){
   document.getElementById('recorderModeTabs').innerHTML = RECORDER_MODES.map(m=>`
     <button class="strum-tab ${m.id===state.recorderMode?'active':''}" data-rcmode="${m.id}" type="button">${m.label}</button>`).join('');
   document.getElementById('recorderModeDesc').textContent = RECORDER_MODES.find(m=>m.id===state.recorderMode).desc;
-}
-
-function renderKeyboardMode(){
-  const box = document.getElementById('keyboardModeBox');
-  const isKeyboard = state.instrument === 'keyboard';
-  box.style.display = isKeyboard ? 'block' : 'none';
-  if(!isKeyboard) return;
-  document.getElementById('keyboardModeTabs').innerHTML = KEYBOARD_MODES.map(m=>`
-    <button class="strum-tab ${m.id===state.keyboardMode?'active':''}" data-kbmode="${m.id}" type="button">${m.label}</button>`).join('');
-  document.getElementById('keyboardModeDesc').textContent = KEYBOARD_MODES.find(m=>m.id===state.keyboardMode).desc;
 }
 
 function renderStrum(){
@@ -558,7 +872,17 @@ function parseNoteToken(token){
   return { letter, accidental, octave, pc, label: letter+accidental };
 }
 
-function tubeDetailHTML(c){
+/* 카혼: 노래 위치에 따라 리듬을 단순함→기본→필인→마무리로 진행 (여러 예시 중 하나) */
+function getCajonPattern(index, total){
+  if(total <= 1) return CAJON_PATTERN;
+  if(index === total-1) return ['쿵','쿵','쿵','쿵'];        // 마무리: 힘있게 정리
+  if(index === total-2 && total >= 3) return ['치','타','치','쿵']; // 필인: 끝나기 직전 살짝 채워주기
+  const pos = index/(total-1);
+  if(pos < 0.34) return ['쿵','-','쿵','-'];                 // 도입부: 단순하게(쉼표 포함)
+  return CAJON_PATTERN;                                       // 전개부: 기본 패턴 쿵치타치
+}
+
+function tubeDetailHTML(c, idx){
   const chordSymbol = c.chord;
   const parsed = parseChord(chordSymbol);
   if(!parsed){
@@ -575,16 +899,14 @@ function tubeDetailHTML(c){
     return svg ? svg : `<div class="tube-note-fallback">다이어그램 준비중<br>구성음: ${parsed.noteNames.join('-')}</div>`;
   }
   if(state.instrument === 'keyboard'){
-    if(state.keyboardMode === 'melody'){
-      const notes = Array.isArray(c.melody) ? c.melody.map(parseNoteToken).filter(Boolean) : [];
-      if(notes.length === 0){
-        return `<div class="tube-note-fallback">선율 정보 없음<br>사진/PDF로 분석하면<br>표시돼요</div>`;
-      }
-      const pcSet = new Set(notes.map(n=>n.pc));
-      const chips = notes.map((n,idx)=>`<span class="melody-note" data-mi="${idx}">${n.label}</span>`).join('');
-      return miniPianoSVG(pcSet) + `<div class="melody-row">${chips}</div>`;
+    const notes = Array.isArray(c.melody) ? c.melody.map(parseNoteToken).filter(Boolean) : [];
+    const pcSet = new Set(parsed.notesIdx);
+    let html = miniPianoSVG(pcSet) + `<div class="tube-note-fallback">${parsed.noteNames.join(' · ')}</div>`;
+    if(notes.length > 0){
+      const chips = notes.map((n,i)=>`<span class="melody-note" data-mi="${i}">${n.label}</span>`).join('');
+      html += `<div class="melody-row" style="margin-top:3px;">${chips}</div>`;
     }
-    return miniPianoSVG(new Set(parsed.notesIdx)) + `<div class="tube-note-fallback">${parsed.noteNames.join(' · ')}</div>`;
+    return html;
   }
   if(state.instrument === 'recorder'){
     if(state.recorderMode === 'melody'){
@@ -592,7 +914,7 @@ function tubeDetailHTML(c){
       if(notes.length === 0){
         return `<div class="tube-note-fallback">선율 정보 없음<br>사진/PDF로 분석하면<br>표시돼요</div>`;
       }
-      const chips = notes.map((n,idx)=>`<span class="melody-note" data-mi="${idx}">${SOLFEGE_KO[n.pc]}</span>`).join('');
+      const chips = notes.map((n,i)=>`<span class="melody-note" data-mi="${i}">${SOLFEGE_KO[n.pc]}</span>`).join('');
       return `<div class="melody-row">${chips}</div>`;
     }
     if(parsed.isNaturalRoot){
@@ -600,17 +922,17 @@ function tubeDetailHTML(c){
     }
     return `<div class="solfege-big">${parsed.rootSolfege}</div><div class="solfege-sub">반음 · 운지표 확인</div>`;
   }
-  if(state.instrument === 'boomwhacker'){
-    const chips = parsed.notesIdx.map(pc=>{
-      const nat = BW_COLOR[pc];
-      if(nat){ return `<div class="bw-chip" style="background:${nat}">${NOTE_NAMES_SHARP[pc]}</div>`; }
-      return `<div class="bw-chip accidental">${NOTE_NAMES_SHARP[pc]}</div>`;
-    }).join('');
-    return `<div class="bw-row">${chips}</div>`;
+  if(state.instrument === 'kalimba'){
+    if(state.kalimbaMode === 'advanced'){
+      const chips = parsed.notesIdx.map(pc=>`<div class="kalimba-chip">${NOTE_NAMES_SHARP[pc]}</div>`).join('');
+      return `<div class="bw-row">${chips}</div><div class="tube-note-fallback" style="margin-top:2px;">순서대로 뜯어요</div>`;
+    }
+    return `<div class="solfege-big">${parsed.rootSolfege}</div><div class="solfege-sub">근음 (${parsed.rootLetter})</div>`;
   }
   if(state.instrument === 'percussion'){
-    const chips = Array.from({length: state.beatsPerMeasure}).map((_,i)=>{
-      const syl = CAJON_PATTERN[i % CAJON_PATTERN.length];
+    const pattern = getCajonPattern(idx, state.chords.length);
+    const chips = pattern.map(syl=>{
+      if(syl==='-') return `<span class="cajon-chip rest">·</span>`;
       return `<span class="cajon-chip ${CAJON_CLASS[syl]}">${syl}</span>`;
     }).join('');
     return `<div class="bw-row">${chips}</div>`;
@@ -624,7 +946,7 @@ function renderChordBoard(){
   board.innerHTML = state.chords.map((c,i)=>`
     <div class="tube" data-idx="${i}">
       <div class="tube-chord">${c.chord}</div>
-      <div class="tube-detail">${tubeDetailHTML(c)}</div>
+      <div class="tube-detail">${tubeDetailHTML(c, i)}</div>
       <div class="tube-measure">
         <button class="step-btn" data-act="dec" data-idx="${i}">−</button>
         <span class="measure-label">${c.measures}마디</span>
@@ -632,6 +954,43 @@ function renderChordBoard(){
       </div>
       <div class="tube-progress"><div class="tube-progress-fill"></div></div>
     </div>`).join('');
+  renderOverview();
+}
+
+function compactCellHTML(instId, c, idx, total){
+  const parsed = parseChord(c.chord);
+  if(!parsed) return c.chord;
+  if(instId==='guitar' || instId==='ukulele' || instId==='keyboard'){
+    return `<span class="ov-chord">${c.chord}</span>`;
+  }
+  if(instId==='recorder'){
+    const notes = Array.isArray(c.melody) ? c.melody.map(parseNoteToken).filter(Boolean) : [];
+    if(notes.length>0) return notes.map(n=>SOLFEGE_KO[n.pc]).join(' ');
+    return parsed.rootSolfege;
+  }
+  if(instId==='kalimba'){
+    return parsed.noteNames.join(' ');
+  }
+  if(instId==='percussion'){
+    return getCajonPattern(idx, total).map(s=>s==='-'?'·':s).join('');
+  }
+  return c.chord;
+}
+
+function renderOverview(){
+  const wrap = document.getElementById('overviewWrap');
+  if(!wrap) return;
+  const total = state.chords.length;
+  let html = '<table class="overview-table"><thead><tr><th class="ov-inst-head"></th>';
+  state.chords.forEach(c=>{ html += `<th>${c.chord}<div class="measure-label">${c.measures}마디</div></th>`; });
+  html += '</tr></thead><tbody>';
+  INSTRUMENTS.forEach(inst=>{
+    html += `<tr><th class="ov-inst-head">${inst.em} ${inst.label}</th>`;
+    state.chords.forEach((c,i)=>{ html += `<td>${compactCellHTML(inst.id, c, i, total)}</td>`; });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
 }
 
 function renderUploadStatus(){
@@ -834,12 +1193,12 @@ document.getElementById('strumBox').addEventListener('click', e=>{
   renderStrum();
 });
 
-/* ============ 건반 코드/선율 모드 탭 ============ */
-document.getElementById('keyboardModeBox').addEventListener('click', e=>{
+/* ============ 칼림바 근음/구성음 모드 탭 ============ */
+document.getElementById('kalimbaModeBox').addEventListener('click', e=>{
   const btn = e.target.closest('.strum-tab');
   if(!btn) return;
-  state.keyboardMode = btn.dataset.kbmode;
-  renderKeyboardMode();
+  state.kalimbaMode = btn.dataset.kmmode;
+  renderKalimbaMode();
   renderChordBoard();
 });
 
@@ -851,6 +1210,17 @@ document.getElementById('recorderModeBox').addEventListener('click', e=>{
   renderRecorderMode();
   renderChordBoard();
 });
+
+/* ============ 악기별 보기 / 전체 한눈에 보기 토글 ============ */
+function updateViewVisibility(){
+  const isOverview = state.viewMode === 'overview';
+  document.getElementById('chordBoard').style.display = isOverview ? 'none' : 'flex';
+  document.getElementById('overviewWrap').style.display = isOverview ? 'block' : 'none';
+  document.getElementById('viewInstBtn').classList.toggle('active', !isOverview);
+  document.getElementById('viewOverviewBtn').classList.toggle('active', isOverview);
+}
+document.getElementById('viewInstBtn').addEventListener('click', ()=>{ state.viewMode='instrument'; updateViewVisibility(); });
+document.getElementById('viewOverviewBtn').addEventListener('click', ()=>{ state.viewMode='overview'; updateViewVisibility(); });
 
 /* ============ 마디 수 조절 ============ */
 document.getElementById('chordBoard').addEventListener('click', e=>{
@@ -1021,6 +1391,7 @@ document.getElementById('tsigSelect').addEventListener('change', e=>{
 renderAll();
 renderBeatDots();
 buildTimeline();
+updateViewVisibility();
 
 })();
 </script>
